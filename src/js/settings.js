@@ -33,44 +33,32 @@ function handleImportFilePicker() {
         window.alert(i18n$('aboutRestoreDataError'));
     };
 
-    const expectedFileTypes = [
-        'text/plain',
-        'application/json',
-    ];
-    if ( expectedFileTypes.includes(file.type) === false ) {
-        return reportError();
-    }
+    const isRecord = value =>
+        value !== null && typeof value === 'object' && Array.isArray(value) === false;
 
     const filename = file.name;
     const fr = new FileReader();
 
+    fr.onerror = reportError;
     fr.onload = function() {
         let userData;
         try {
             userData = JSON.parse(this.result);
-            if ( typeof userData !== 'object' ) {
-                throw 'Invalid';
-            }
-            if ( typeof userData.userSettings !== 'object' ) {
-                throw 'Invalid';
-            }
-            if (
+        } catch {
+            return reportError();
+        }
+        if (
+            isRecord(userData) === false ||
+            isRecord(userData.userSettings) === false ||
+            (
                 Array.isArray(userData.whitelist) === false &&
                 typeof userData.netWhitelist !== 'string'
-            ) {
-                throw 'Invalid';
-            }
-            if (
-                typeof userData.filterLists !== 'object' &&
-                Array.isArray(userData.selectedFilterLists) === false
-            ) {
-                throw 'Invalid';
-            }
-        }
-        catch {
-            userData = undefined;
-        }
-        if ( userData === undefined ) {
+            ) ||
+            (
+                Array.isArray(userData.selectedFilterLists) === false &&
+                isRecord(userData.filterLists) === false
+            )
+        ) {
             return reportError();
         }
         const time = new Date(userData.timeStamp);
